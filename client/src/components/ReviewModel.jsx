@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import axios from 'axios';
+import { toast } from 'react-toastify';
 
 const ReviewModel = ({ isOpen, onClose, movieId, onReviewPosted }) => {
     const [rating, setRating] = useState('');
     const [review, setReview] = useState('');
-    const API_URL = import.meta.env.API_URL;
+    const API_URL = import.meta.env.VITE_API_URL;
 
     if (!isOpen) return null;
     const token = localStorage.getItem('token');
@@ -15,16 +16,27 @@ const ReviewModel = ({ isOpen, onClose, movieId, onReviewPosted }) => {
             await axios.post(`${API_URL}/api/ratings`,
                 { tmdb_movie_id: movieId, review_text: review, rating: Number(rating) },
                 { headers: { Authorization: `Bearer ${token}` } });
+            toast.success(`Review submitted`);
             onReviewPosted();
             onClose();
         } catch (err) {
-            const overwrite = window.confirm(`You have already rated or reviewed for the movie, do you want to overwrite ?`);
             if (err.response?.status === 400) {
-                await axios.post(`${API_URL}/api/ratings`,
-                    { tmdb_movie_id: movieId, review_text: review, rating: rating, overwrite_ratings: overwrite },
-                    { headers: { Authorization: `Bearer ${token}` } });
-                onReviewPosted();
-                onClose();
+                const overwrite = window.confirm(
+                    `You have already rated or reviewed for the movie, do you want to overwrite?`
+                );
+                if (!overwrite) return; // user clicked Cancel
+                try {
+                    await axios.post(`${API_URL}/api/ratings`,
+                        { tmdb_movie_id: movieId, review_text: review, rating: Number(rating), overwrite_ratings: true },
+                        { headers: { Authorization: `Bearer ${token}` } });
+                    toast.success(`Review submitted`);
+                    onReviewPosted();
+                    onClose();
+                } catch (retryErr) {
+                    console.error("Retry failed:", retryErr);
+                }
+            } else {
+                console.error("Unexpected error:", err);
             }
         }
     }
@@ -35,10 +47,16 @@ const ReviewModel = ({ isOpen, onClose, movieId, onReviewPosted }) => {
                 <h2 className="text-white text-xl mb-4">Rate this movie</h2>
                 <input
                     type="number"
-                    min="1"
-                    max="10"
+                    min={1}
+                    max={10}
                     value={rating}
-                    onChange={(e) => setRating(e.target.value)}
+                    onChange={(e) => {
+                        const val = e.target.value;
+                        if (val === "" || (Number(val) >= 1 && Number(val <= 10))) {
+                            setRating(e.target.value)
+                        }
+                    }
+                    }
                     placeholder="Rating /10"
                     className="w-full p-3 mb-4 rounded bg-transparent border border-gray-500 text-white"
                 />

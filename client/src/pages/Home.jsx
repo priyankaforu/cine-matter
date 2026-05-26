@@ -28,16 +28,18 @@ const Home = () => {
         localStorage.setItem('selectedLanguage', e.target.value);
     }
     const token = localStorage.getItem('token');
-    const handleSearch = (query) => {
-        setSearchQuery(query);
-        if (query.length === 0) {
+    useEffect(() => {
+        if (searchQuery.length === 0) {
             fetchMovies();
             return;
         }
-        axios.get(`${API_URL}/api/movies/search?q=${query}`,
-            { headers: { Authorization: `Bearer ${token}` } }
-        ).then(res => setMovies(res.data))
-    }
+        const timer = setTimeout(() => {
+            axios.get(`${API_URL}/api/movies/search?q=${searchQuery}`,
+                { headers: { Authorization: `Bearer ${token}` } }
+            ).then(res => setMovies(res.data))
+        }, 400);
+        return () => clearTimeout(timer); // every render of the searchQuery change the "clear timer " clears the previous timer first and then sets the new timer 
+    }, [searchQuery])
 
     return (
         <div className="flex flex-col gap-2">
@@ -62,7 +64,7 @@ const Home = () => {
                             <input
                                 type="text"
                                 value={searchQuery}
-                                onChange={e => handleSearch(e.target.value)}
+                                onChange={e => setSearchQuery(e.target.value)}
                                 placeholder="Search Movies..."
                                 className="bg-white/10 backdrop-blur-md border border-white/20 rounded-full px-4 py-2.5 pl-11 text-white focus:border-yellow-500 focus:outline-none caret-white text-sm w-100" />
                         </div>

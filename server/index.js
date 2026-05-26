@@ -1,5 +1,6 @@
 import express from 'express';
-import axios from 'axios';
+import { Redis } from "ioredis";
+import { createAdapter } from "@socket.io/redis-adapter";
 import dotenv from 'dotenv';
 import pool from './configs/db.js';
 import { createServer } from 'http';
@@ -21,11 +22,14 @@ const server = createServer(app);
 const onlineUsers = new Map();
 const CLIENT_URL = process.env.CLIENT_URL;
 
-const allowedOrigins = ['https://cinematter.site', 'https://cinematter.pages.dev'];
-const io = new Server(server, {
-    cors: { origin: allowedOrigins }
-});
+const allowedOrigins = ['https://cinematter.site', 'https://cinematter.pages.dev', 'http://localhost:5173'];
+const pubClient = new Redis();
+const subClient = pubClient.duplicate();
 
+const io = new Server(server, {
+    cors: { origin: allowedOrigins },
+    adapter: createAdapter(pubClient, subClient)
+});
 {/* if cors then { cors :{origin: 'http...' }*/ }
 
 app.use(express.json());
